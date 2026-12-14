@@ -1,39 +1,43 @@
 # Food Delivery Backend
 
-Node.js + TypeScript + Express + Mongoose backend for the food delivery app.
-API contract: [docs/api-contract.md](docs/api-contract.md) (single source of truth).
+NestJS + Mongoose (MongoDB Atlas) backend implementing `docs/api-contract.md`.
 
 ## Stack
 
-- Express 5, Mongoose (MongoDB Atlas), Zod validation, JWT auth (jsonwebtoken + bcryptjs)
-- Security/observability: helmet, cors, morgan
-- Runtime: `tsx` for dev, compiled `dist/` for production
+- NestJS 10, Mongoose, class-validator DTO validation
+- JWT auth (`@nestjs/jwt` + `bcryptjs`)
+- Security/docs: helmet, CORS from `CLIENT_ORIGIN`, Swagger at `/api/docs`
+- Runtime: compiled `dist/` output
 
 ## Project structure
 
 ```
 src/
-├── config/        env validation (Zod) + MongoDB connection
-├── middleware/    errorHandler, notFound, validate (Zod helper)
-├── models/        Mongoose schemas (empty for now)
-├── controllers/   route handlers (empty for now)
-├── services/      business logic (empty for now)
-├── routes/        index.ts mounts everything under /api/v1
-├── types/         contract types + Express Request augmentation
-└── utils/         AppError, asyncHandler, pagination, toJSON transform
+├── config/        environment validation (class-validator)
+├── common/        global module, guards, decorators, exception filter,
+│                  pagination helpers, connection-level toJSON plugin
+├── health/        GET /api/v1/health
+├── users/         user schema and service
+├── auth/          register / login / me endpoints
+├── restaurants/   public list/detail, owner create/update
+├── categories/    owner menu categories
+├── products/      owner menu products
+├── addresses/     customer addresses
+├── orders/        customer and owner order endpoints
+└── main.ts        bootstrap, prefix, pipes, filters, CORS, Swagger
 ```
 
-Layers: routes → controllers → services → models. Async handlers are wrapped
-with `asyncHandler`; all errors funnel into `errorHandler`, which returns the
-contract error shape `{ error: { code, message, details? } }`.
+Layers follow the NestJS module pattern: controllers → services → Mongoose
+schemas. Responses use the contract error shape `{ error: { code, message,
+details? } }`.
 
 ## Setup
 
 ### 1. MongoDB Atlas
 
 1. Create a free cluster at <https://www.mongodb.com/cloud/atlas> (M0).
-2. Create a database user (Database Access) and set a password.
-3. Under Network Access, add your IP (or `0.0.0.0/0` for development only).
+2. Create a database user under **Database Access** and set a password.
+3. Under **Network Access**, add your IP (or `0.0.0.0/0` for development only).
 4. Click **Connect → Drivers**, copy the connection string. It looks like:
    `mongodb+srv://<user>:<password>@<cluster>.mongodb.net/<db>?retryWrites=true&w=majority`
 
@@ -47,11 +51,12 @@ Edit `.env` (never commit it):
 
 | Variable | Description |
 | --- | --- |
-| `PORT` | Server port (default `4000`) |
+| `PORT` | API port (digits only, e.g. `4000`) |
 | `MONGODB_URI` | Atlas connection string from step 1 |
 | `JWT_SECRET` | Long random string for signing tokens |
 | `JWT_EXPIRES_IN` | Token lifetime (e.g. `7d`) |
 | `CLIENT_ORIGIN` | Frontend origin allowed by CORS (e.g. `http://localhost:5173`) |
+| `NODE_ENV` | `development`, `test`, or `production` |
 
 The server validates these at startup and exits with the names of any
 missing/invalid variables (values are never printed).
@@ -60,7 +65,7 @@ missing/invalid variables (values are never printed).
 
 ```bash
 npm install
-npm run dev        # tsx watch — http://localhost:4000
+npm run start:dev   # watch mode — http://localhost:4000/api/v1
 ```
 
 Production:
@@ -74,18 +79,26 @@ npm start
 
 | Script | Purpose |
 | --- | --- |
-| `npm run dev` | Dev server with reload (tsx watch) |
+| `npm run start:dev` | Dev server with reload |
 | `npm run build` | Compile TypeScript to `dist/` |
 | `npm start` | Run compiled server |
+| `npm run lint` | ESLint the `src/` TypeScript files |
 | `npm run typecheck` | `tsc --noEmit` |
+| `npm test` | Jest (`--passWithNoTests` until specs are added) |
 
-## Testing
+## Verification
 
 Health check:
 
 ```bash
 curl http://localhost:4000/api/v1/health
-# {"status":"ok","db":"connected"}
+# {"status":"ok","db":"up"}
+```
+
+Swagger docs (non-production only):
+
+```text
+http://localhost:4000/api/docs
 ```
 
 Unknown routes return the contract 404 shape:
