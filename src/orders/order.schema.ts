@@ -1,6 +1,6 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { Document, Types } from 'mongoose';
-import { OrderStatus, PaymentMethod } from '../common/types';
+import { objectIdToString, OrderStatus, PaymentMethod } from '../common/types';
 
 @Schema({ _id: true })
 export class OrderItem {
@@ -58,18 +58,21 @@ export const OrderSchema = SchemaFactory.createForClass(Order);
 OrderSchema.set('toJSON', {
   virtuals: true,
   versionKey: false,
-  transform: (_doc: any, ret: any) => {
-    ret.id = ret._id.toString();
-    ret.userId = ret.userId?.toString?.() ?? ret.userId;
-    ret.restaurantId = ret.restaurantId?.toString?.() ?? ret.restaurantId;
-    ret.addressId = ret.addressId?.toString?.() ?? ret.addressId;
-    if (Array.isArray(ret.items)) {
-      ret.items = ret.items.map((item: Record<string, unknown>) => {
-        const { _id, ...rest } = item;
-        return { id: _id?.toString?.() ?? _id, ...rest };
+  transform: (_doc: unknown, ret: unknown) => {
+    const result = ret as Record<string, unknown>;
+    result.id = objectIdToString(result._id);
+    result.userId = objectIdToString(result.userId);
+    result.restaurantId = objectIdToString(result.restaurantId);
+    result.addressId = objectIdToString(result.addressId);
+    if (Array.isArray(result.items)) {
+      const items = result.items as unknown[];
+      result.items = items.map((item) => {
+        if (typeof item !== 'object' || item === null) return item;
+        const { _id, ...rest } = item as Record<string, unknown>;
+        return { id: objectIdToString(_id), ...rest };
       });
     }
-    delete ret._id;
-    return ret;
+    delete result._id;
+    return result;
   },
 });

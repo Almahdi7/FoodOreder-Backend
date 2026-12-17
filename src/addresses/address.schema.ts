@@ -1,5 +1,6 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { Document, Types } from 'mongoose';
+import { objectIdToString } from '../common/types';
 
 @Schema({ timestamps: true })
 export class Address extends Document {
@@ -24,10 +25,11 @@ export const AddressSchema = SchemaFactory.createForClass(Address);
 AddressSchema.set('toJSON', {
   virtuals: true,
   versionKey: false,
-  transform: (_doc: any, ret: any) => {
-    ret.id = ret._id.toString();
-    ret.userId = ret.userId?.toString?.() ?? ret.userId;
-    delete ret._id;
-    return ret;
+  transform: (_doc: unknown, ret: unknown) => {
+    const result = ret as Record<string, unknown>;
+    result.id = objectIdToString(result._id);
+    result.userId = objectIdToString(result.userId);
+    delete result._id;
+    return result;
   },
 });

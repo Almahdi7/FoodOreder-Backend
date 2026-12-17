@@ -1,6 +1,6 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { Document } from 'mongoose';
-import { Role } from '../common/types';
+import { objectIdToString, Role } from '../common/types';
 
 @Schema({ timestamps: true })
 export class User extends Document {
@@ -26,9 +26,10 @@ export const UserSchema = SchemaFactory.createForClass(User);
 UserSchema.set('toJSON', {
   virtuals: true,
   versionKey: false,
-  transform: (_doc: any, ret: any) => {
-    ret.id = ret._id.toString();
-    delete ret._id;
-    return ret;
+  transform: (_doc: unknown, ret: unknown) => {
+    const result = ret as Record<string, unknown>;
+    result.id = objectIdToString(result._id);
+    delete result._id;
+    return result;
   },
 });

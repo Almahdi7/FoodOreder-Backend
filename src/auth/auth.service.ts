@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   UnauthorizedException,
@@ -8,9 +9,10 @@ import * as bcrypt from 'bcryptjs';
 import { AuthUser } from '../common/types';
 import { UpdateMeDto, RegisterDto, LoginDto } from './dto/auth.dto';
 import { User } from '../users/user.schema';
-import { UsersService } from '../users/users.service';
+import { UpdateProfileInput, UsersService } from '../users/users.service';
 
 const SALT_ROUNDS = 10;
+const DUMMY_PASSWORD_HASH = bcrypt.hashSync('dummy-password-for-timing', SALT_ROUNDS);
 
 @Injectable()
 export class AuthService {
@@ -22,17 +24,25 @@ export class AuthService {
   async register(dto: RegisterDto) {
     const existing = await this.usersService.findByEmail(dto.email);
     if (existing) {
-      throw new ConflictException('Email is already in use');
+      throw emailAlreadyInUse();
     }
 
     const passwordHash = await bcrypt.hash(dto.password, SALT_ROUNDS);
-    const user = await this.usersService.create({
-      name: dto.name,
-      email: dto.email,
-      passwordHash,
-      phone: dto.phone,
-      role: dto.role ?? 'customer',
-    });
+    let user: User;
+    try {
+      user = await this.usersService.create({
+        name: dto.name,
+        email: dto.email,
+        passwordHash,
+        phone: dto.phone,
+        role: dto.role ?? 'customer',
+      });
+    } catch (error) {
+      if (isEmailDuplicateKey(error)) {
+        throw emailAlreadyInUse();
+      }
+      throw error;
+    }
 
     return this.buildAuthResponse(user);
   }
@@ -40,6 +50,7 @@ export class AuthService {
   async login(dto: LoginDto) {
     const user = await this.usersService.findByEmail(dto.email);
     if (!user) {
+      await bcrypt.compare(dto.password, DUMMY_PASSWORD_HASH);
       throw new UnauthorizedException('Invalid email or password');
     }
     const matches = await bcrypt.compare(dto.password, user.passwordHash);
@@ -58,10 +69,22 @@ export class AuthService {
   }
 
   async updateMe(user: AuthUser, dto: UpdateMeDto) {
-    const updated = await this.usersService.updateProfile(user.id, {
-      name: dto.name,
-      phone: dto.phone,
-    });
+    if (dto.name === undefined && dto.phone === undefined) {
+      throw new BadRequestException({
+        message: 'Validation failed',
+        details: { body: 'At least one of name or phone is required' },
+      });
+    }
+
+    const update: UpdateProfileInput = {};
+    if (dto.name !== undefined) update.name = dto.name;
+    if (dto.phone === '') {
+      update.unsetPhone = true;
+    } else if (dto.phone !== undefined) {
+      update.phone = dto.phone;
+    }
+
+    const updated = await this.usersService.updateProfile(user.id, update);
     return this.toSafeUser(updated);
   }
 
@@ -85,4 +108,24 @@ export class AuthService {
     if (obj.phone !== undefined) safe.phone = obj.phone;
     return safe;
   }
+}
+
+function emailAlreadyInUse(): ConflictException {
+  return new ConflictException({
+    message: 'Email is already in use',
+    details: { email: 'Already registered' },
+  });
+}
+
+function isEmailDuplicateKey(error: unknown): boolean {
+  if (!isRecord(error) || error.code !== 11000) return false;
+  return hasKey(error.keyPattern, 'email') || hasKey(error.keyValue, 'email');
+}
+
+function hasKey(value: unknown, key: string): boolean {
+  return isRecord(value) && key in value;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
