@@ -19,7 +19,7 @@ const OWNER_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
   pending: ['confirmed', 'cancelled'],
   confirmed: ['preparing', 'cancelled'],
   preparing: ['out_for_delivery', 'cancelled'],
-  out_for_delivery: ['delivered'],
+  out_for_delivery: ['delivered', 'cancelled'],
   delivered: [],
   cancelled: [],
 };
@@ -48,6 +48,17 @@ export class OrdersService {
     }
 
     // 6. items not empty is enforced by DTO; fetch products
+    const seenProductIds = new Set<string>();
+    for (const item of dto.items) {
+      if (seenProductIds.has(item.productId)) {
+        throw new BadRequestException({
+          message: 'Validation failed',
+          details: { items: `Duplicate productId ${item.productId}` },
+        });
+      }
+      seenProductIds.add(item.productId);
+    }
+
     const productIds = dto.items.map((i) => new Types.ObjectId(i.productId));
     const products = await this.productModel
       .find({ _id: { $in: productIds } })

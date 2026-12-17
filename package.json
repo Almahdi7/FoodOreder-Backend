@@ -10,7 +10,8 @@
     "start:prod": "node dist/main.js",
     "lint": "eslint \"src/**/*.ts\"",
     "typecheck": "tsc --noEmit",
-    "test": "jest --passWithNoTests"
+    "test": "jest --passWithNoTests",
+    "smoke": "node --no-warnings --experimental-strip-types scripts/smoke.ts"
   },
   "jest": {
     "moduleFileExtensions": ["js", "json", "ts"],

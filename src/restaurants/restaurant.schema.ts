@@ -1,9 +1,10 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { Document, Types } from 'mongoose';
+import { objectIdToString } from '../common/types';
 
 @Schema({ timestamps: true })
 export class Restaurant extends Document {
-  @Prop({ type: Types.ObjectId, ref: 'User', required: true, index: true })
+  @Prop({ type: Types.ObjectId, ref: 'User', required: true, unique: true })
   ownerId: Types.ObjectId;
 
   @Prop({ required: true })
@@ -33,10 +34,11 @@ export const RestaurantSchema = SchemaFactory.createForClass(Restaurant);
 RestaurantSchema.set('toJSON', {
   virtuals: true,
   versionKey: false,
-  transform: (_doc: any, ret: any) => {
-    ret.id = ret._id.toString();
-    ret.ownerId = ret.ownerId?.toString?.() ?? ret.ownerId;
-    delete ret._id;
-    return ret;
+  transform: (_doc: unknown, ret: unknown) => {
+    const result = ret as Record<string, unknown>;
+    result.id = objectIdToString(result._id);
+    result.ownerId = objectIdToString(result.ownerId);
+    delete result._id;
+    return result;
   },
 });

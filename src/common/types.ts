@@ -26,3 +26,10 @@ export interface AuthUser {
   name: string;
   role: Role;
 }
+
+export function objectIdToString(value: unknown): string | undefined {
+  return (
+    (value as { toString?: () => string } | null | undefined)?.toString?.() ??
+    (typeof value === 'string' ? value : undefined)
+  );
+}

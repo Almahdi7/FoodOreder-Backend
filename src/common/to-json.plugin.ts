@@ -30,6 +30,7 @@ export function toJsonPlugin(schema: Schema): void {
       }
       delete transformed._id;
       delete transformed.__v;
+      delete transformed.updatedAt;
       return transformed;
     },
   });

@@ -32,7 +32,7 @@ export class CreateProductDto {
 
   @ApiProperty({ example: 8.5 })
   @IsNumber({ maxDecimalPlaces: 2 })
-  @Min(0)
+  @Min(0.01)
   @Max(100000)
   price: number;
 

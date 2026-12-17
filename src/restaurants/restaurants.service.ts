@@ -59,7 +59,14 @@ export class RestaurantsService {
       ...dto,
       ownerId: new Types.ObjectId(ownerId),
     });
-    return restaurant.save();
+    try {
+      return await restaurant.save();
+    } catch (error) {
+      if (isOwnerDuplicateKey(error)) {
+        throw new ConflictException('You already have a restaurant');
+      }
+      throw error;
+    }
   }
 
   async update(id: string, ownerId: string, dto: UpdateRestaurantDto): Promise<Restaurant> {
@@ -74,6 +81,19 @@ export class RestaurantsService {
       throw new ForbiddenException('You do not own this restaurant');
     }
   }
+}
+
+function isOwnerDuplicateKey(error: unknown): boolean {
+  if (!isRecord(error) || error.code !== 11000) return false;
+  return hasKey(error.keyPattern, 'ownerId') || hasKey(error.keyValue, 'ownerId');
+}
+
+function hasKey(value: unknown, key: string): boolean {
+  return isRecord(value) && key in value;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function escapeRegex(s: string): string {
