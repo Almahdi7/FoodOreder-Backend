@@ -11,7 +11,9 @@
     "lint": "eslint \"src/**/*.ts\"",
     "typecheck": "tsc --noEmit",
     "test": "jest --passWithNoTests",
-    "smoke": "node --no-warnings --experimental-strip-types scripts/smoke.ts"
+    "smoke": "node --no-warnings --experimental-strip-types scripts/smoke.ts",
+    "seed": "node --no-warnings --experimental-strip-types scripts/seed.ts",
+    "seed:reset": "node --no-warnings --experimental-strip-types scripts/seed.ts --reset"
   },
   "jest": {
     "moduleFileExtensions": ["js", "json", "ts"],
