@@ -355,6 +355,7 @@ async function insertDemoData(): Promise<CountMap> {
     const total = Math.round(
       items.reduce((sum, item) => sum + item.priceAtOrder * item.quantity, 0) * 100,
     ) / 100;
+    const addressDoc = orderSeed.address === 'home' ? addressDocs[0] : addressDocs[1];
 
     return {
       _id: new mongoose.Types.ObjectId(),
@@ -362,6 +363,14 @@ async function insertDemoData(): Promise<CountMap> {
       restaurantId,
       restaurantName: restaurant.name,
       addressId: orderSeed.address === 'home' ? homeAddressId : workAddressId,
+      customerName: 'Demo Customer',
+      customerPhone: '0500000001',
+      deliveryAddress: {
+        label: addressDoc.label,
+        city: addressDoc.city,
+        street: addressDoc.street,
+        details: addressDoc.details,
+      },
       status: orderSeed.status,
       paymentMethod: 'cash',
       total,

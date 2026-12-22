@@ -50,6 +50,14 @@ export class RestaurantsService {
     return this.restaurantModel.findOne({ ownerId: new Types.ObjectId(ownerId) }).exec();
   }
 
+  async findMine(ownerId: string): Promise<Restaurant> {
+    const restaurant = await this.findByOwner(ownerId);
+    if (!restaurant) {
+      throw new NotFoundException('You have not created a restaurant yet');
+    }
+    return restaurant;
+  }
+
   async create(ownerId: string, dto: CreateRestaurantDto): Promise<Restaurant> {
     const existing = await this.findByOwner(ownerId);
     if (existing) {

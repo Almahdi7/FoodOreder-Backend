@@ -19,6 +19,23 @@ export class OrderItem {
 
 export const OrderItemSchema = SchemaFactory.createForClass(OrderItem);
 
+@Schema({ _id: false })
+export class OrderDeliveryAddress {
+  @Prop()
+  label?: string;
+
+  @Prop({ required: true })
+  city: string;
+
+  @Prop({ required: true })
+  street: string;
+
+  @Prop()
+  details?: string;
+}
+
+export const OrderDeliveryAddressSchema = SchemaFactory.createForClass(OrderDeliveryAddress);
+
 @Schema({ timestamps: true })
 export class Order extends Document {
   @Prop({ type: Types.ObjectId, ref: 'User', required: true, index: true })
@@ -32,6 +49,15 @@ export class Order extends Document {
 
   @Prop({ type: Types.ObjectId, ref: 'Address', required: true })
   addressId: Types.ObjectId;
+
+  @Prop()
+  customerName?: string;
+
+  @Prop()
+  customerPhone?: string;
+
+  @Prop({ type: OrderDeliveryAddressSchema })
+  deliveryAddress?: OrderDeliveryAddress;
 
   @Prop({
     type: String,
@@ -71,6 +97,13 @@ OrderSchema.set('toJSON', {
         const { _id, ...rest } = item as Record<string, unknown>;
         return { id: objectIdToString(_id), ...rest };
       });
+    }
+    const deliveryAddress = result.deliveryAddress;
+    if (typeof deliveryAddress === 'object' && deliveryAddress !== null) {
+      const address = deliveryAddress as Record<string, unknown>;
+      delete address._id;
+      if (address.label === '') delete address.label;
+      if (address.details === '') delete address.details;
     }
     delete result._id;
     return result;
