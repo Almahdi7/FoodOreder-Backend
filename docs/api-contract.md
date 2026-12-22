@@ -130,6 +130,14 @@ export interface Order {
   restaurantId: string;
   restaurantName: string;
   addressId: string;
+  customerName: string;   // snapshot at order time
+  customerPhone?: string; // snapshot at order time, only when the customer has a phone
+  deliveryAddress: {      // snapshot at order time
+    label?: string;
+    city: string;
+    street: string;
+    details?: string;
+  };
   status: OrderStatus;
   paymentMethod: PaymentMethod;
   total: number;
@@ -199,6 +207,7 @@ export interface ApiError {
 | GET | `/restaurants/:id` | Public | Restaurant details |
 | POST | `/restaurants` | Owner | Create own restaurant (one per owner in the MVP) |
 | PATCH | `/restaurants/:id` | Owner | Update own restaurant (including `isOpen`) |
+| GET | `/owner/restaurant` | Owner | Own restaurant (404 when the owner has not created one) |
 | GET | `/restaurants/:id/categories` | Public | Categories of a restaurant |
 | GET | `/restaurants/:id/products` | Public | Menu of a restaurant. Query: `page`, `limit`, `search`, `categoryId` |
 

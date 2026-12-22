@@ -344,6 +344,19 @@ async function runSmoke() {
   const restaurantDetail = await api('restaurant detail', `/restaurants/${restaurant1.id}`);
   check('restaurant detail returns restaurant', restaurantDetail.status === 200 && restaurantDetail.body?.id === restaurant1.id, restaurantDetail.body);
 
+  const ownerRestaurant = await api('owner gets own restaurant', '/owner/restaurant', { headers: jsonHeaders(owner1.token) });
+  const ownerRestaurantNoToken = await api('owner restaurant without token', '/owner/restaurant');
+  const ownerRestaurantCustomer = await api('customer gets owner restaurant', '/owner/restaurant', { headers: jsonHeaders(customer.token) });
+  const ownerRestaurantMissing = await api('owner without restaurant', '/owner/restaurant', { headers: jsonHeaders(owner2.token) });
+  check('owner restaurant endpoint returns own restaurant', ownerRestaurant.status === 200 && ownerRestaurant.body?.id === restaurant1.id, ownerRestaurant.body);
+  check('owner restaurant without token returns 401', ownerRestaurantNoToken.status === 401, ownerRestaurantNoToken.body);
+  check('customer cannot get owner restaurant', ownerRestaurantCustomer.status === 403, ownerRestaurantCustomer.body);
+  check(
+    'owner without restaurant gets 404',
+    ownerRestaurantMissing.status === 404 && ownerRestaurantMissing.body?.error?.message === 'You have not created a restaurant yet',
+    ownerRestaurantMissing.body,
+  );
+
   const closeRestaurant = await api('owner closes restaurant', `/restaurants/${restaurant1.id}`, {
     method: 'PATCH',
     headers: jsonHeaders(owner1.token),
@@ -546,6 +559,13 @@ async function runSmoke() {
   });
   check('customer updates own address', addressUpdate.status === 200 && addressUpdate.body?.city === 'Zarqa', addressUpdate.body);
 
+  const setCustomerPhone = await api('set customer phone for order snapshot', '/auth/me', {
+    method: 'PATCH',
+    headers: jsonHeaders(customer.token),
+    body: JSON.stringify({ phone: '+962790000001' }),
+  });
+  check('customer phone set for order snapshot', setCustomerPhone.status === 200 && setCustomerPhone.body?.phone === '+962790000001', setCustomerPhone.body);
+
   const address2Response = await api('second customer creates address', '/addresses', {
     method: 'POST',
     headers: jsonHeaders(customer2.token),
@@ -609,6 +629,63 @@ async function runSmoke() {
       order1.items.length === 2 &&
       order1.items.every((item: any) => typeof item.productName === 'string' && item.priceAtOrder > 0),
     order1Response.body,
+  );
+
+  check(
+    'order snapshot includes customer and delivery address',
+    order1?.customerName === 'Smoke Customer Updated' &&
+      order1?.customerPhone === '+962790000001' &&
+      isRecord(order1?.deliveryAddress) &&
+      order1.deliveryAddress.label === 'Home' &&
+      order1.deliveryAddress.city === 'Zarqa' &&
+      order1.deliveryAddress.street === 'King Abdullah St' &&
+      order1.deliveryAddress.details === 'Smoke address',
+    order1Response.body,
+  );
+
+  const noPhoneOrderResponse = await postOrder(customer2.token, {
+    restaurantId: restaurant1.id,
+    addressId: address2.id,
+    paymentMethod: 'cash',
+    items: [{ productId: product1.id, quantity: 1 }],
+  }, 'order without customer phone created');
+  const noPhoneOrder = noPhoneOrderResponse.body ?? {};
+  check(
+    'order without customer phone omits customerPhone',
+    noPhoneOrderResponse.status === 201 &&
+      noPhoneOrder?.customerName === 'Smoke customer2' &&
+      noPhoneOrder?.customerPhone === undefined &&
+      isRecord(noPhoneOrder?.deliveryAddress) &&
+      noPhoneOrder.deliveryAddress.label === 'Work' &&
+      noPhoneOrder.deliveryAddress.city === 'Irbid' &&
+      noPhoneOrder.deliveryAddress.street === 'Second Street' &&
+      !('details' in noPhoneOrder.deliveryAddress),
+    noPhoneOrderResponse.body,
+  );
+
+  const addressSnapshotPatch = await api('customer edits address after order', `/addresses/${address1.id}`, {
+    method: 'PATCH',
+    headers: jsonHeaders(customer.token),
+    body: JSON.stringify({ city: 'Amman' }),
+  });
+  check('customer edits address after order', addressSnapshotPatch.status === 200 && addressSnapshotPatch.body?.city === 'Amman', addressSnapshotPatch.body);
+
+  const order1AfterAddressEdit = await api('customer reads order after address edit', `/orders/${order1.id}`, { headers: jsonHeaders(customer.token) });
+  const ownerOrder1Detail = await api('owner reads order after address edit', `/owner/orders/${order1.id}`, { headers: jsonHeaders(owner1.token) });
+  check(
+    'customer order snapshot ignores later address edits',
+    order1AfterAddressEdit.status === 200 &&
+      order1AfterAddressEdit.body?.customerName === 'Smoke Customer Updated' &&
+      order1AfterAddressEdit.body?.customerPhone === '+962790000001' &&
+      order1AfterAddressEdit.body?.deliveryAddress?.city === 'Zarqa',
+    order1AfterAddressEdit.body,
+  );
+  check(
+    'owner order detail includes same snapshot',
+    ownerOrder1Detail.status === 200 &&
+      ownerOrder1Detail.body?.customerName === 'Smoke Customer Updated' &&
+      ownerOrder1Detail.body?.deliveryAddress?.city === 'Zarqa',
+    ownerOrder1Detail.body,
   );
 
   const duplicateProductOrder = await postOrder(customer.token, {
@@ -784,6 +861,18 @@ async function runSmoke() {
       [order1.id, order2.id, order3.id].every((id) => ownerOrderIds.includes(id)) &&
       !ownerOrderIds.includes(otherRestaurantOrder.id),
     ownerOrders.body,
+  );
+
+  const ownerOrder1 = Array.isArray(ownerOrders.body?.data)
+    ? ownerOrders.body.data.find((item: any) => item.id === order1.id)
+    : undefined;
+  check(
+    'owner order list includes customer snapshot',
+    isRecord(ownerOrder1?.deliveryAddress) &&
+      ownerOrder1.customerName === 'Smoke Customer Updated' &&
+      ownerOrder1.customerPhone === '+962790000001' &&
+      ownerOrder1.deliveryAddress.city === 'Zarqa',
+    ownerOrder1,
   );
 
   const owner2Orders = await api('second owner lists restaurant orders', '/owner/orders?limit=100', { headers: jsonHeaders(owner2.token) });

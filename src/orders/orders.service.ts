@@ -92,11 +92,21 @@ export class OrdersService {
       items.reduce((sum, i) => sum + i.priceAtOrder * i.quantity, 0),
     );
 
+    const deliveryAddress = {
+      ...(address.label ? { label: address.label } : {}),
+      city: address.city,
+      street: address.street,
+      ...(address.details ? { details: address.details } : {}),
+    };
+
     const order = new this.orderModel({
       userId: new Types.ObjectId(user.id),
       restaurantId: restaurant._id,
       restaurantName: restaurant.name,
       addressId: address._id,
+      customerName: user.name,
+      ...(user.phone ? { customerPhone: user.phone } : {}),
+      deliveryAddress,
       status: 'pending',
       paymentMethod: dto.paymentMethod,
       total,
