@@ -33,13 +33,24 @@ export class EnvValidationError extends Error {
   }
 }
 
+const NODE_ENV_DEFAULT = 'development';
+
+function normalizeNodeEnv(value: unknown): string {
+  if (value === undefined || value === null) return NODE_ENV_DEFAULT;
+  const trimmed = String(value).trim();
+  return trimmed === '' ? NODE_ENV_DEFAULT : trimmed;
+}
+
 export function validateEnv(config: Record<string, unknown>): Record<string, unknown> {
-  const validated = plainToInstance(EnvironmentVariables, config, {
+  const nodeEnv = normalizeNodeEnv(config.NODE_ENV);
+  const normalized = { ...config, NODE_ENV: nodeEnv };
+  process.env.NODE_ENV = nodeEnv;
+  const validated = plainToInstance(EnvironmentVariables, normalized, {
     enableImplicitConversion: true,
   });
   const errors = validateSync(validated, { skipMissingProperties: false });
   if (errors.length > 0) {
     throw new EnvValidationError(errors.map((error) => error.property));
   }
-  return config;
+  return normalized;
 }
