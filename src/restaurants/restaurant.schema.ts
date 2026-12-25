@@ -19,6 +19,9 @@ export class Restaurant extends Document {
   @Prop()
   logo?: string;
 
+  @Prop()
+  coverImage?: string;
+
   @Prop({ required: true })
   address: string;
 

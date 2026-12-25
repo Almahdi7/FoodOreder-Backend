@@ -67,6 +67,7 @@ export class RestaurantsService {
       ...dto,
       ownerId: new Types.ObjectId(ownerId),
     });
+    if (restaurant.coverImage === '') restaurant.coverImage = undefined;
     try {
       return await restaurant.save();
     } catch (error) {
@@ -81,6 +82,7 @@ export class RestaurantsService {
     const restaurant = await this.findById(id);
     this.assertOwner(restaurant, ownerId);
     Object.assign(restaurant, dto);
+    if (dto.coverImage === '') restaurant.coverImage = undefined;
     return restaurant.save();
   }
 

@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import bcrypt from 'bcryptjs';
 import mongoose from 'mongoose';
+import { productImages, restaurantImages } from './seed-images.ts';
 
 const DEMO_PASSWORD = 'Demo12345';
 const DEMO_EMAILS = {
@@ -26,6 +27,7 @@ const RESTAURANT_SEED = [
   {
     ownerEmail: DEMO_EMAILS.owner1,
     name: 'Burger House',
+
     cuisine: 'Burgers',
     description: 'Smash burgers, crispy fries, and thick milkshakes.',
     address: '12 Hashemite St, Jabal Amman',
@@ -33,18 +35,26 @@ const RESTAURANT_SEED = [
     isOpen: true,
     categories: ['Burgers', 'Sides & Fries', 'Shakes & Drinks'],
     products: [
-      { category: 'Burgers', name: 'Classic Smash Burger', description: 'Beef patty, cheddar, pickles, house sauce', price: 8.5, isAvailable: true },
-      { category: 'Burgers', name: 'Double Trouble Burger', description: 'Two beef patties, double cheddar, bacon', price: 11.75, isAvailable: true },
-      { category: 'Burgers', name: 'Veggie Burger', description: 'Grilled halloumi, avocado, greens', price: 9.25, isAvailable: true },
-      { category: 'Sides & Fries', name: 'Crispy Fries', description: 'Sea salt fries', price: 3.5, isAvailable: true },
-      { category: 'Sides & Fries', name: 'Onion Rings', description: 'Beer-battered onion rings', price: 4.25, isAvailable: false },
-      { category: 'Shakes & Drinks', name: 'Vanilla Milkshake', description: 'Thick vanilla shake', price: 4.5, isAvailable: true },
-      { category: 'Shakes & Drinks', name: 'Chocolate Shake', description: 'Rich chocolate shake', price: 4.5, isAvailable: false },
+      { category: 'Burgers', name: 'Classic Smash Burger', description: 'Beef patty, cheddar, pickles, house sauce', price: 8.5, isAvailable: true
+ },
+      { category: 'Burgers', name: 'Double Trouble Burger', description: 'Two beef patties, double cheddar, bacon', price: 11.75, isAvailable: true
+ },
+      { category: 'Burgers', name: 'Veggie Burger', description: 'Grilled halloumi, avocado, greens', price: 9.25, isAvailable: true
+ },
+      { category: 'Sides & Fries', name: 'Crispy Fries', description: 'Sea salt fries', price: 3.5, isAvailable: true
+ },
+      { category: 'Sides & Fries', name: 'Onion Rings', description: 'Beer-battered onion rings', price: 4.25, isAvailable: false
+ },
+      { category: 'Shakes & Drinks', name: 'Vanilla Milkshake', description: 'Thick vanilla shake', price: 4.5, isAvailable: true
+ },
+      { category: 'Shakes & Drinks', name: 'Chocolate Shake', description: 'Rich chocolate shake', price: 4.5, isAvailable: false
+ },
     ],
   },
   {
     ownerEmail: DEMO_EMAILS.owner2,
     name: 'Napoli Pizza',
+
     cuisine: 'Pizza',
     description: 'Wood-fired Neapolitan pizza, starters, and desserts.',
     address: '45 Prince Mohammed St, Abdoun',
@@ -52,18 +62,26 @@ const RESTAURANT_SEED = [
     isOpen: true,
     categories: ['Pizzas', 'Starters', 'Desserts'],
     products: [
-      { category: 'Pizzas', name: 'Margherita Pizza', description: 'Tomato, mozzarella, basil', price: 10.5, isAvailable: true },
-      { category: 'Pizzas', name: 'Pepperoni Pizza', description: 'Double pepperoni, mozzarella', price: 12.25, isAvailable: true },
-      { category: 'Pizzas', name: 'BBQ Chicken Pizza', description: 'Grilled chicken, red onion, BBQ sauce', price: 13.5, isAvailable: true },
-      { category: 'Starters', name: 'Garlic Bread', description: 'Toasted bread with garlic butter', price: 3.75, isAvailable: true },
-      { category: 'Starters', name: 'Bruschetta', description: 'Tomato, basil, olive oil on toasted bread', price: 4.5, isAvailable: false },
-      { category: 'Desserts', name: 'Tiramisu', description: 'Coffee-soaked ladyfingers and mascarpone', price: 5.25, isAvailable: false },
-      { category: 'Desserts', name: 'Panna Cotta', description: 'Vanilla panna cotta with berry sauce', price: 4.75, isAvailable: true },
+      { category: 'Pizzas', name: 'Margherita Pizza', description: 'Tomato, mozzarella, basil', price: 10.5, isAvailable: true
+ },
+      { category: 'Pizzas', name: 'Pepperoni Pizza', description: 'Double pepperoni, mozzarella', price: 12.25, isAvailable: true
+ },
+      { category: 'Pizzas', name: 'BBQ Chicken Pizza', description: 'Grilled chicken, red onion, BBQ sauce', price: 13.5, isAvailable: true
+ },
+      { category: 'Starters', name: 'Garlic Bread', description: 'Toasted bread with garlic butter', price: 3.75, isAvailable: true
+ },
+      { category: 'Starters', name: 'Bruschetta', description: 'Tomato, basil, olive oil on toasted bread', price: 4.5, isAvailable: false
+ },
+      { category: 'Desserts', name: 'Tiramisu', description: 'Coffee-soaked ladyfingers and mascarpone', price: 5.25, isAvailable: false
+ },
+      { category: 'Desserts', name: 'Panna Cotta', description: 'Vanilla panna cotta with berry sauce', price: 4.75, isAvailable: true
+ },
     ],
   },
   {
     ownerEmail: DEMO_EMAILS.owner3,
     name: 'Sushi Corner',
+
     cuisine: 'Japanese',
     description: 'Fresh sushi, sashimi, and ramen bowls.',
     address: '8 Rainbow St, Sweifieh',
@@ -71,13 +89,20 @@ const RESTAURANT_SEED = [
     isOpen: false,
     categories: ['Sushi Rolls', 'Sashimi & Nigiri', 'Ramen & Bowls'],
     products: [
-      { category: 'Sushi Rolls', name: 'California Roll', description: 'Crab, avocado, cucumber', price: 7.5, isAvailable: true },
-      { category: 'Sushi Rolls', name: 'Spicy Tuna Roll', description: 'Tuna, spicy mayo, cucumber', price: 8.25, isAvailable: true },
-      { category: 'Sushi Rolls', name: 'Vegetable Roll', description: 'Avocado, cucumber, pickled radish', price: 6.75, isAvailable: false },
-      { category: 'Sashimi & Nigiri', name: 'Salmon Nigiri', description: 'Two pieces of salmon nigiri', price: 6.5, isAvailable: true },
-      { category: 'Sashimi & Nigiri', name: 'Tuna Sashimi', description: 'Fresh tuna sashimi plate', price: 9, isAvailable: true },
-      { category: 'Ramen & Bowls', name: 'Tonkotsu Ramen', description: 'Pork broth, chashu, soft egg', price: 11, isAvailable: true },
-      { category: 'Ramen & Bowls', name: 'Miso Soup', description: 'Tofu, wakame, green onion', price: 3.25, isAvailable: false },
+      { category: 'Sushi Rolls', name: 'California Roll', description: 'Crab, avocado, cucumber', price: 7.5, isAvailable: true
+ },
+      { category: 'Sushi Rolls', name: 'Spicy Tuna Roll', description: 'Tuna, spicy mayo, cucumber', price: 8.25, isAvailable: true
+ },
+      { category: 'Sushi Rolls', name: 'Vegetable Roll', description: 'Avocado, cucumber, pickled radish', price: 6.75, isAvailable: false
+ },
+      { category: 'Sashimi & Nigiri', name: 'Salmon Nigiri', description: 'Two pieces of salmon nigiri', price: 6.5, isAvailable: true
+ },
+      { category: 'Sashimi & Nigiri', name: 'Tuna Sashimi', description: 'Fresh tuna sashimi plate', price: 9, isAvailable: true
+ },
+      { category: 'Ramen & Bowls', name: 'Tonkotsu Ramen', description: 'Pork broth, chashu, soft egg', price: 11, isAvailable: true
+ },
+      { category: 'Ramen & Bowls', name: 'Miso Soup', description: 'Tofu, wakame, green onion', price: 3.25, isAvailable: false
+ },
     ],
   },
 ];
@@ -229,7 +254,25 @@ async function removeDemoData(): Promise<CountMap> {
   return counts;
 }
 
+function warnOnUnknownImageKeys() {
+  const restaurantNames = new Set(RESTAURANT_SEED.map((restaurant) => restaurant.name));
+  for (const key of Object.keys(restaurantImages)) {
+    if (!restaurantNames.has(key)) {
+      console.warn(`seed-images: restaurantImages key "${key}" does not match a seeded restaurant`);
+    }
+  }
+  const productNames = new Set(
+    RESTAURANT_SEED.flatMap((restaurant) => restaurant.products.map((product) => product.name)),
+  );
+  for (const key of Object.keys(productImages)) {
+    if (!productNames.has(key)) {
+      console.warn(`seed-images: productImages key "${key}" does not match a seeded product`);
+    }
+  }
+}
+
 async function insertDemoData(): Promise<CountMap> {
+  warnOnUnknownImageKeys();
   const users = collection('users');
   const restaurants = collection('restaurants');
   const categories = collection('categories');
@@ -264,17 +307,22 @@ async function insertDemoData(): Promise<CountMap> {
   ];
   await users.insertMany(userDocs);
 
-  const restaurantDocs = RESTAURANT_SEED.map((restaurant, index) => ({
-    _id: restaurantIds[index],
-    ownerId: ownerIds[index],
-    name: restaurant.name,
-    description: restaurant.description,
-    cuisine: restaurant.cuisine,
-    address: restaurant.address,
-    phone: restaurant.phone,
-    isOpen: restaurant.isOpen,
-    ...withTimestamps(now),
-  }));
+  const restaurantDocs = RESTAURANT_SEED.map((restaurant, index) => {
+    const images = restaurantImages[restaurant.name];
+    return {
+      _id: restaurantIds[index],
+      ownerId: ownerIds[index],
+      name: restaurant.name,
+      description: restaurant.description,
+      cuisine: restaurant.cuisine,
+      ...(images?.logo ? { logo: images.logo } : {}),
+      ...(images?.coverImage ? { coverImage: images.coverImage } : {}),
+      address: restaurant.address,
+      phone: restaurant.phone,
+      isOpen: restaurant.isOpen,
+      ...withTimestamps(now),
+    };
+  });
   await restaurants.insertMany(restaurantDocs);
 
   const categoryIdByKey = new Map<string, mongoose.Types.ObjectId>();
@@ -300,6 +348,7 @@ async function insertDemoData(): Promise<CountMap> {
       name: product.name,
       description: product.description,
       price: product.price,
+      ...(productImages[product.name] ? { image: productImages[product.name] } : {}),
       isAvailable: product.isAvailable,
       ...withTimestamps(now),
     })),

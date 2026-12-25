@@ -85,6 +85,7 @@ export interface Restaurant {
   description?: string;
   cuisine?: string;
   logo?: string;
+  coverImage?: string; // wide photo URL (http/https), omitted when not set
   address: string;
   phone?: string;
   isOpen: boolean;
@@ -213,9 +214,13 @@ export interface ApiError {
 
 ```json
 // POST /restaurants  (Owner)
-{ "name": "Burger House", "description": "Fresh burgers", "cuisine": "Burgers", "address": "12 Main St", "phone": "0111111111" }
+{ "name": "Burger House", "description": "Fresh burgers", "cuisine": "Burgers", "address": "12 Main St", "phone": "0111111111", "logo": "https://...", "coverImage": "https://..." }
 // Response 201 → Restaurant
 ```
+
+`logo` and `coverImage` are optional http/https image URLs (max 500 chars).
+`coverImage` is returned by every endpoint that returns a restaurant and is
+omitted when not set; sending `""` on PATCH clears it.
 
 ### 3.3 Menu Management (Owner)
 
