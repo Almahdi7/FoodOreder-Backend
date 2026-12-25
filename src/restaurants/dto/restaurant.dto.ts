@@ -3,8 +3,10 @@ import {
   IsBoolean,
   IsOptional,
   IsString,
+  IsUrl,
   MaxLength,
   MinLength,
+  ValidateIf,
 } from 'class-validator';
 import { PaginationQueryDto } from '../../common/pagination/pagination.dto';
 
@@ -32,6 +34,12 @@ export class CreateRestaurantDto {
   @IsString()
   @MaxLength(500)
   logo?: string;
+
+  @ApiPropertyOptional()
+  @ValidateIf((_obj, value) => value !== undefined && value !== null && value !== '')
+  @IsUrl({ protocols: ['http', 'https'], require_tld: false, require_protocol: true })
+  @MaxLength(500)
+  coverImage?: string;
 
   @ApiProperty({ example: '12 Main St' })
   @IsString()

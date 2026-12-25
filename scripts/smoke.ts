@@ -299,6 +299,7 @@ async function runSmoke() {
   check('PATCH /auth/me rejects role field', patchRole.status === 400, patchRole.body);
   check('PATCH /auth/me empty body returns 400', patchEmpty.status === 400, patchEmpty.body);
 
+  const coverImageUrl = 'https://example.com/smoke-cover.jpg';
   const restaurant1Response = await api('owner creates restaurant', '/restaurants', {
     method: 'POST',
     headers: jsonHeaders(owner1.token),
@@ -308,6 +309,7 @@ async function runSmoke() {
       cuisine: 'Smoke',
       address: '1 Smoke Street',
       phone: '0000000000',
+      coverImage: coverImageUrl,
     }),
   });
   track('restaurants', restaurant1Response.body?.id);
@@ -343,18 +345,48 @@ async function runSmoke() {
 
   const restaurantDetail = await api('restaurant detail', `/restaurants/${restaurant1.id}`);
   check('restaurant detail returns restaurant', restaurantDetail.status === 200 && restaurantDetail.body?.id === restaurant1.id, restaurantDetail.body);
+  check('restaurant detail returns coverImage', restaurantDetail.body?.coverImage === coverImageUrl, restaurantDetail.body);
 
   const ownerRestaurant = await api('owner gets own restaurant', '/owner/restaurant', { headers: jsonHeaders(owner1.token) });
   const ownerRestaurantNoToken = await api('owner restaurant without token', '/owner/restaurant');
   const ownerRestaurantCustomer = await api('customer gets owner restaurant', '/owner/restaurant', { headers: jsonHeaders(customer.token) });
   const ownerRestaurantMissing = await api('owner without restaurant', '/owner/restaurant', { headers: jsonHeaders(owner2.token) });
   check('owner restaurant endpoint returns own restaurant', ownerRestaurant.status === 200 && ownerRestaurant.body?.id === restaurant1.id, ownerRestaurant.body);
+  check('owner restaurant returns coverImage', ownerRestaurant.body?.coverImage === coverImageUrl, ownerRestaurant.body);
   check('owner restaurant without token returns 401', ownerRestaurantNoToken.status === 401, ownerRestaurantNoToken.body);
   check('customer cannot get owner restaurant', ownerRestaurantCustomer.status === 403, ownerRestaurantCustomer.body);
   check(
     'owner without restaurant gets 404',
     ownerRestaurantMissing.status === 404 && ownerRestaurantMissing.body?.error?.message === 'You have not created a restaurant yet',
     ownerRestaurantMissing.body,
+  );
+
+  const invalidCoverImage = await api('invalid coverImage url', `/restaurants/${restaurant1.id}`, {
+    method: 'PATCH',
+    headers: jsonHeaders(owner1.token),
+    body: JSON.stringify({ coverImage: 'not-a-url' }),
+  });
+  check(
+    'invalid coverImage returns 400 with details',
+    invalidCoverImage.status === 400 && invalidCoverImage.body?.error?.details?.coverImage !== undefined,
+    invalidCoverImage.body,
+  );
+
+  const clearCoverImage = await api('clear coverImage', `/restaurants/${restaurant1.id}`, {
+    method: 'PATCH',
+    headers: jsonHeaders(owner1.token),
+    body: JSON.stringify({ coverImage: '' }),
+  });
+  check(
+    'PATCH coverImage empty string clears it',
+    clearCoverImage.status === 200 && clearCoverImage.body?.coverImage === undefined,
+    clearCoverImage.body,
+  );
+  const detailAfterCoverClear = await api('restaurant detail after cover clear', `/restaurants/${restaurant1.id}`);
+  check(
+    'coverImage omitted from detail after clear',
+    detailAfterCoverClear.status === 200 && detailAfterCoverClear.body?.coverImage === undefined,
+    detailAfterCoverClear.body,
   );
 
   const closeRestaurant = await api('owner closes restaurant', `/restaurants/${restaurant1.id}`, {
